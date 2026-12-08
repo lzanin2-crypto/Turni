@@ -53,7 +53,7 @@ button{cursor:pointer}
   <div class="tabs" role="tablist">
     <button role="tab" data-t="ins" aria-selected="true">Inserisci</button>
     <button role="tab" data-t="rep" aria-selected="false">Report</button>
-    <button role="tab" data-t="con" aria-selected="false">Parrocchie</button>
+    <button role="tab" data-t="con" aria-selected="false">Elenchi</button>
   </div>
 </div></header>
 <div class="bar"><div class="wrap save"><span id="st">Tutto salvato</span><button class="btn" id="saveBtn" disabled>Salva</button></div></div>
@@ -66,7 +66,7 @@ button{cursor:pointer}
 .days button[aria-pressed=true] small{color:#cfe5ea}
 .days .n{display:inline-block;margin-left:6px;background:var(--acc);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;font-weight:700}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
-.row{display:grid;grid-template-columns:7.5em 7.5em 5.5em minmax(0,1fr) 36px;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:7em 7em minmax(0,1fr) 5.5em minmax(0,1fr) 36px;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row .rn{font-weight:700;font-family:Sora,sans-serif;font-size:15px}
 .row input,.row select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);font-size:16px}
@@ -74,15 +74,15 @@ button{cursor:pointer}
 .row .x{border:0;background:none;color:var(--mute);font-size:22px;min-height:44px;border-radius:10px}
 .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 30px}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"rn rn x" "o c c" "p p p"}
-.row .rn{grid-area:rn}.row .x{grid-area:x}.row .o{grid-area:o}.row .c{grid-area:c}.row .p{grid-area:p}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"rn rn x" "o ex ex" "c p p"}
+.row .rn{grid-area:rn}.row .x{grid-area:x}.row .o{grid-area:o}.row .ex{grid-area:ex}.row .c{grid-area:c}.row .p{grid-area:p}}
 </style>
 <main class="wrap">
 <section id="ins">
   <div class="days" id="days"></div>
   <p class="hint" id="sample"></p>
   <div id="rooms"></div>
-  <datalist id="plist"></datalist>
+  <datalist id="plist"></datalist><datalist id="xlist"></datalist>
   <div class="tools">
     <button class="btn ghost" id="copyPrev">Copia giorno precedente</button>
     <button class="btn ghost" id="clearDay">Svuota giorno</button>
@@ -112,10 +112,15 @@ button{cursor:pointer}
 .share button.big{width:100%}
 .big{justify-content:center;min-height:56px;font-size:18px;background:#1f8f3c!important}
 .msg{font-size:14px;color:var(--mute)}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.rng label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.rng select,.lbl input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;color:var(--ink)}
+.lbl{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600;margin:12px 0 0}
 pre.txt{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;max-height:260px;overflow:auto}
 </style>
 <section id="rep" hidden>
-  <div class="share" style="margin:16px 0 0">
+  <div class="rng"><label>Dal giorno<select id="rs"></select></label><label>Durata<select id="rn"></select></label></div>
+  <div class="share" style="margin:12px 0 0">
     <button class="btn big" id="imgBtn">Condividi immagine</button>
     <div class="msg" id="shMsg">Crea l’immagine del report: se il telefono lo permette si apre subito la condivisione (scegli WhatsApp), altrimenti viene salvata e la alleghi in WhatsApp dalla galleria.</div>
   </div>
@@ -148,6 +153,11 @@ pre.txt{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
   <p class="hint">Compaiono come suggerimenti quando inserisci i turni.</p>
   <form class="pform" id="pform"><input id="pn" placeholder="Nome della parrocchia" required><button class="btn">Aggiungi</button></form>
   <div class="ptags" id="ptags"></div>
+  <h2 style="font-size:22px">Colonna personalizzata</h2>
+  <p class="hint">Compare prima della comunità. Scegli tu il nome della colonna e i valori da suggerire.</p>
+  <label class="lbl">Nome della colonna<input id="xl" maxlength="30"></label>
+  <form class="pform" id="xform"><input id="xn" placeholder="Nuovo valore da suggerire" required><button class="btn">Aggiungi</button></form>
+  <div class="ptags" id="xtags"></div>
 </section>
 </main>
 
@@ -163,13 +173,19 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=JSON.parse($('state').textContent);
 try{const L=JSON.parse(localStorage.getItem('turniSale')||'null');if(L&&L.ts>S.ts)S=L}catch(e){}
+S.xl??='Responsabile';S.xv??=[];S.rs??=0;S.rn??=7;
 let cur=0,dirty=false,art=null,dl=null;
+const WD=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dOf=i=>{const d=pd(S.week);d.setDate(d.getDate()+DAYS[i][1]);return d};
 const ff=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
 const ffy=d=>ff(d)+'/'+d.getFullYear();
 const dayLbl=i=>DAYS[i][0]+(DAYS[i][2]?' · '+DAYS[i][2]:'');
-const filled=v=>v&&(v.o||v.c||v.p);
+const filled=v=>v&&(v.o||v.c||v.p||v.x);
+const inR=i=>DAYS[i][1]>=S.rs&&DAYS[i][1]<S.rs+S.rn;
+const per=()=>{const a=pd(S.week);a.setDate(a.getDate()+S.rs);const b=new Date(a);b.setDate(b.getDate()+S.rn-1);
+ return S.rn==1?`${WD[S.rs]} ${ffy(a)}`:(S.rs==0&&S.rn==7?`Settimana ${ff(a)} – ${ffy(b)}`:`Dal ${ff(a)} al ${ffy(b)}`)};
+const sub=v=>[v.x,v.p].filter(Boolean).join(' · ');
 const entries=i=>RL.map((r,j)=>({r,j,v:S.cells[i+'|'+j]})).filter(e=>filled(e.v)).sort((a,b)=>(a.v.o||'99').localeCompare(b.v.o||'99')||a.j-b.j);
 const chip=c=>c?`<span class="chip" style="background:${COL[(c-1)%14]}">Com. ${esc(c)}</span>`:'';
 
@@ -183,27 +199,33 @@ function renderRooms(){let j=0;
  $('rooms').innerHTML=ROOMS.map(g=>`<div class="grp">${g.map(r=>{const k=cur+'|'+j,v=S.cells[k]||{};const h=`<div class="row${filled(v)?' on':''}" data-k="${k}">
  <span class="rn">${esc(r)}</span>
  <input class="o" type="time" aria-label="Ora ${esc(r)}" value="${esc(v.o)}" data-f="o">
+ <input class="ex" list="xlist" aria-label="${esc(S.xl)} ${esc(r)}" placeholder="${esc(S.xl)}" value="${esc(v.x)}" data-f="x">
  <select class="c" aria-label="Comunità ${esc(r)}" data-f="c"><option value="">Com.</option>${COL.map((_,n)=>`<option ${v.c==n+1?'selected':''} value="${n+1}">${n+1}</option>`).join('')}</select>
  <input class="p" list="plist" aria-label="Parrocchia ${esc(r)}" placeholder="Parrocchia" value="${esc(v.p)}" data-f="p">
  <button class="x" aria-label="Svuota ${esc(r)}" title="Svuota">×</button></div>`;j++;return h}).join('')}</div>`).join('');
  $('plist').innerHTML=S.parishes.map(p=>`<option value="${esc(p)}">`).join('');
+ $('xlist').innerHTML=S.xv.map(p=>`<option value="${esc(p)}">`).join('');
  $('sample').textContent=S.sample?'Dati di esempio: modifica le righe oppure usa «Svuota settimana» per iniziare.':'';}
 function renderIns(){renderDays();renderRooms()}
 
-function waText(){const L=[`*TURNI SALE*`,`Settimana ${ff(pd(S.week))} – ${ffy(dOf(8))}`,''];let any=false;
- DAYS.forEach((d,i)=>{const E=entries(i);if(!E.length)return;any=true;L.push(`*${dayLbl(i).toUpperCase()} ${ff(dOf(i))}*`);
-  E.forEach(e=>L.push(`• ${e.v.o||'--:--'}  ${e.r}${e.v.c?'  — Com. '+e.v.c:''}${e.v.p?'  · '+e.v.p:''}`));L.push('')});
+function waText(){const L=[`*TURNI SALE*`,per(),''];let any=false;
+ DAYS.forEach((d,i)=>{const E=inR(i)?entries(i):[];if(!E.length)return;any=true;L.push(`*${dayLbl(i).toUpperCase()} ${ff(dOf(i))}*`);
+  E.forEach(e=>L.push(`• ${e.v.o||'--:--'}  ${e.r}${e.v.x?'  · '+e.v.x:''}${e.v.c?'  — Com. '+e.v.c:''}${e.v.p?'  · '+e.v.p:''}`));L.push('')});
  if(!any)L.push('Nessun turno inserito.');return L.join('\n').trim()}
 const waNum=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length<=10&&d.startsWith('3'))d='39'+d;return d};
 
-function renderRep(){const secs=DAYS.map((d,i)=>{const E=entries(i);if(!E.length)return'';
-  return `<div class="dsec"><h3>${esc(dayLbl(i))} <small>${ffy(dOf(i))}</small></h3>${E.map(e=>`<div class="ent"><span class="h">${esc(e.v.o||'--:--')}</span><span class="w"><b>${esc(e.r)}</b><span>${esc(e.v.p||'')}</span></span>${chip(e.v.c)}</div>`).join('')}</div>`}).join('');
- $('repBox').innerHTML=`<div class="hd"><h2>Turni sale</h2><p>Settimana ${ff(pd(S.week))} – ${ffy(dOf(8))}</p></div>${secs||'<div class="empty">Nessun turno inserito per questa settimana.</div>'}`;
+function renderRep(){
+ $('rs').innerHTML=WD.map((w,k)=>{const d=pd(S.week);d.setDate(d.getDate()+k);return `<option value="${k}" ${k==S.rs?'selected':''}>${w} ${ff(d)}</option>`}).join('');
+ $('rn').innerHTML=Array.from({length:7-S.rs},(_,k)=>k+1).map(n=>`<option value="${n}" ${n==S.rn?'selected':''}>${n==1?'Solo quel giorno':(S.rs==0&&n==7?'Settimana intera':(S.rs+n==7?n+' giorni (fino a domenica)':n+' giorni'))}</option>`).join('');
+ const secs=DAYS.map((d,i)=>{const E=inR(i)?entries(i):[];if(!E.length)return'';
+  return `<div class="dsec"><h3>${esc(dayLbl(i))} <small>${ffy(dOf(i))}</small></h3>${E.map(e=>`<div class="ent"><span class="h">${esc(e.v.o||'--:--')}</span><span class="w"><b>${esc(e.r)}</b><span>${esc(sub(e.v))}</span></span>${chip(e.v.c)}</div>`).join('')}</div>`}).join('');
+ $('repBox').innerHTML=`<div class="hd"><h2>Turni sale</h2><p>${esc(per())}</p></div>${secs||'<div class="empty">Nessun turno inserito in questo periodo.</div>'}`;
  const t=encodeURIComponent(waText());$('txtPrev').textContent=waText();
  $('waAny').href='https://wa.me/?text='+t;
 }
 
-function renderCon(){ $('ptags').innerHTML=S.parishes.map((p,i)=>`<span>${esc(p)}<button data-pi="${i}" aria-label="Elimina ${esc(p)}">×</button></span>`).join('')}
+function renderCon(){ $('xl').value=S.xl;$('xtags').innerHTML=S.xv.map((p,i)=>`<span>${esc(p)}<button data-xi="${i}" aria-label="Elimina ${esc(p)}">×</button></span>`).join('');
+ $('ptags').innerHTML=S.parishes.map((p,i)=>`<span>${esc(p)}<button data-pi="${i}" aria-label="Elimina ${esc(p)}">×</button></span>`).join('')}
 
 let tab='ins';
 function show(t){tab=t;document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));
@@ -213,6 +235,7 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]')
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=+b.dataset.d;renderIns()}};
 $('rooms').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const row=e.target.closest('.row'),k=row.dataset.k;
  const v=S.cells[k]||(S.cells[k]={});v[f]=e.target.value.trim();
+ if(f=='x'&&v.x&&!S.xv.includes(v.x)){S.xv.push(v.x);$('xlist').innerHTML=S.xv.map(p=>`<option value="${esc(p)}">`).join('')}
  if(f=='p'&&v.p&&!S.parishes.includes(v.p)){S.parishes.push(v.p);$('plist').innerHTML=S.parishes.map(p=>`<option value="${esc(p)}">`).join('')}
  if(!filled(v))delete S.cells[k];row.classList.toggle('on',!!filled(v));touch();renderDays()});
 $('rooms').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;delete S.cells[b.closest('.row').dataset.k];touch();renderIns()});
@@ -223,6 +246,11 @@ $('clearDay').onclick=()=>{RL.forEach((_,j)=>delete S.cells[cur+'|'+j]);touch();
 let armed=0;$('clearWeek').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>e.target.textContent='Svuota settimana',4000);return}
  S.cells={};armed=0;e.target.textContent='Svuota settimana';touch();renderIns()};
 $('pform').onsubmit=e=>{e.preventDefault();const v=$('pn').value.trim();if(v&&!S.parishes.includes(v))S.parishes.push(v);$('pn').value='';touch();renderCon()};
+$('xl').onchange=e=>{S.xl=e.target.value.trim()||'Colonna';touch();renderCon()};
+$('xform').onsubmit=e=>{e.preventDefault();const v=$('xn').value.trim();if(v&&!S.xv.includes(v))S.xv.push(v);$('xn').value='';touch();renderCon()};
+$('xtags').onclick=e=>{const b=e.target.closest('[data-xi]');if(b){S.xv.splice(+b.dataset.xi,1);touch();renderCon()}};
+$('rs').onchange=e=>{S.rs=+e.target.value;S.rn=Math.min(S.rn,7-S.rs);touch();renderRep()};
+$('rn').onchange=e=>{S.rn=+e.target.value;touch();renderRep()};
 $('ptags').onclick=e=>{const b=e.target.closest('[data-pi]');if(b){S.parishes.splice(+b.dataset.pi,1);touch();renderCon()}};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(waText());$('shMsg').textContent='Testo copiato: incollalo in WhatsApp.'}catch(e){$('shMsg').textContent='Copia non riuscita: apri «Anteprima del messaggio» e copialo a mano.'}};
 
@@ -232,25 +260,25 @@ $('saveBtn').onclick=async()=>{if(!art)return;const c=TPL.cloneNode(true);c.quer
 
 function rr(x,a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
 function makeImg(){return document.fonts.ready.then(()=>new Promise(res=>{
- const W=1080,P=56,days=DAYS.map((_,i)=>entries(i)).map((E,i)=>({i,E})).filter(d=>d.E.length);
+ const W=1080,P=56,days=DAYS.map((_,i)=>inR(i)?entries(i):[]).map((E,i)=>({i,E})).filter(d=>d.E.length);
  let H=230+days.reduce((s,d)=>s+78+d.E.length*74,0)+70;if(!days.length)H+=120;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  x.fillStyle='#f6f8f9';x.fillRect(0,0,W,H);x.fillStyle='#0f4c5c';x.fillRect(0,0,W,190);
  x.fillStyle='#e4572e';x.fillRect(0,190,W,8);
  x.fillStyle='#fff';x.font='800 60px Sora';x.fillText('Turni sale',P,100);
- x.fillStyle='#cfe5ea';x.font='500 32px Figtree';x.fillText(`Settimana ${ff(pd(S.week))} – ${ffy(dOf(8))}`,P,150);
+ x.fillStyle='#cfe5ea';x.font='500 32px Figtree';x.fillText(per(),P,150);
  let y=250;if(!days.length){x.fillStyle='#5b6d71';x.fillText('Nessun turno inserito.',P,y+40)}
  days.forEach(({i,E})=>{x.fillStyle='#0f4c5c';x.font='700 34px Sora';x.fillText(dayLbl(i),P,y+20);
   const tw=x.measureText(dayLbl(i)).width;x.fillStyle='#5b6d71';x.font='500 26px Figtree';x.fillText(ffy(dOf(i)),P+tw+16,y+20);y+=44;
   E.forEach(e=>{x.fillStyle='#fff';rr(x,P,y,W-2*P,64,16);
    x.fillStyle='#132327';x.font='700 30px Sora';x.fillText(e.v.o||'--:--',P+20,y+43);
-   x.font='700 28px Figtree';x.fillText(e.r,P+150,y+(e.v.p?30:43));
-   if(e.v.p){x.fillStyle='#5b6d71';x.font='500 22px Figtree';x.fillText(e.v.p.slice(0,42),P+150,y+55)}
+   x.font='700 28px Figtree';const sb=sub(e.v);x.fillText(e.r,P+150,y+(sb?30:43));
+   if(sb){x.fillStyle='#5b6d71';x.font='500 22px Figtree';x.fillText(sb.length>46?sb.slice(0,45)+'…':sb,P+150,y+55)}
    if(e.v.c){const t='Com. '+e.v.c;x.font='700 24px Figtree';const cw=x.measureText(t).width+32;x.fillStyle=COL[(e.v.c-1)%14];rr(x,W-P-16-cw,y+13,cw,38,19);x.fillStyle='#fff';x.fillText(t,W-P-16-cw+16,y+40)}
    y+=74});y+=34});
  cv.toBlob(res,'image/png')}))}
 $('imgBtn').onclick=async()=>{const btn=$('imgBtn'),m=$('shMsg');btn.disabled=true;btn.textContent='Preparo l’immagine…';
- try{const b=await makeImg(),name=`turni-sale-${S.week}.png`;
+ try{const b=await makeImg(),name=`turni-sale-${S.week}-${S.rs}-${S.rn}.png`;
   let f=null;try{f=new File([b],name,{type:'image/png'})}catch(e){}
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Turni sale'});m.textContent='Immagine condivisa.';return}catch(e){if(e&&e.name==='AbortError'){m.textContent='Condivisione annullata.';return}}}
   if(dl){try{await dl.save({filename:name,data:b});m.textContent='Immagine salvata: apri WhatsApp, scegli la chat, tocca la graffetta e allegala dalla galleria.'}catch(e){m.textContent='Salvataggio annullato o non riuscito.'}}
