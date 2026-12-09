@@ -33,9 +33,12 @@ button{cursor:pointer}
 <style data-k>
 .top{background:var(--main);color:#fff;padding:22px 0 0}
 .top h1{font-size:clamp(24px,5vw,34px);font-weight:800}
-.wk{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0 16px;color:#cfe5ea}
+.wk{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0 16px;color:#cfe5ea}
 .wk input{background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;padding:8px 10px;color:#fff;min-height:44px;font-size:16px;color-scheme:dark}
 .wk b{color:#fff;font-weight:600}
+.wk .nav{background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;color:#fff;min-width:44px;min-height:44px;font-size:24px;line-height:1}
+.wk2{margin:-6px 0 14px;color:#cfe5ea;font-size:14px}
+.wk2 select{margin-left:6px;background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;padding:6px 8px;color:#fff;min-height:40px;font-size:15px;color-scheme:dark;max-width:100%}
 .tabs{display:flex;gap:4px}
 .tabs button{flex:1;background:none;border:0;color:#cfe5ea;padding:12px 8px;border-radius:12px 12px 0 0;font-weight:600;min-height:46px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
@@ -49,7 +52,8 @@ button{cursor:pointer}
 </style>
 <header class="top"><div class="wrap">
   <h1>Turni sale</h1>
-  <div class="wk"><label>Settimana dal lunedì <input type="date" id="week"></label><span id="range"></span></div>
+  <div class="wk"><button class="nav" id="wPrev" aria-label="Settimana precedente">‹</button><input type="date" id="week" aria-label="Settimana dal lunedì"><button class="nav" id="wNext" aria-label="Settimana successiva">›</button><span id="range"></span></div>
+  <div class="wk2"><label>Settimane salvate <select id="wList"></select></label></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="ins" aria-selected="true">Inserisci</button>
     <button role="tab" data-t="rep" aria-selected="false">Report</button>
@@ -85,6 +89,7 @@ button{cursor:pointer}
   <datalist id="plist"></datalist><datalist id="xlist"></datalist>
   <div class="tools">
     <button class="btn ghost" id="copyPrev">Copia giorno precedente</button>
+    <button class="btn ghost" id="copyWeek">Copia settimana precedente</button>
     <button class="btn ghost" id="clearDay">Svuota giorno</button>
     <button class="btn ghost" id="clearWeek">Svuota settimana</button>
   </div>
@@ -173,6 +178,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=JSON.parse($('state').textContent);
 try{const L=JSON.parse(localStorage.getItem('turniSale')||'null');if(L&&L.ts>S.ts)S=L}catch(e){}
+S.weeks??={[S.week]:S.cells||{}};S.cells=S.weeks[S.week]||(S.weeks[S.week]={});
 S.xl??='Responsabile';S.xv??=[];S.rs??=0;S.rn??=7;
 let cur=0,dirty=false,art=null,dl=null;
 const WD=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
@@ -180,6 +186,10 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dOf=i=>{const d=pd(S.week);d.setDate(d.getDate()+DAYS[i][1]);return d};
 const ff=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
 const ffy=d=>ff(d)+'/'+d.getFullYear();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const shiftW=(w,n)=>{const d=pd(w);d.setDate(d.getDate()+7*n);return iso(d)};
+const nCells=c=>Object.values(c||{}).filter(filled).length;
+function goWeek(w){S.week=w;S.cells=S.weeks[w]||(S.weeks[w]={});head();show(tab)}
 const dayLbl=i=>DAYS[i][0]+(DAYS[i][2]?' · '+DAYS[i][2]:'');
 const filled=v=>v&&(v.o||v.c||v.p||v.x);
 const inR=i=>DAYS[i][1]>=S.rs&&DAYS[i][1]<S.rs+S.rn;
@@ -189,11 +199,13 @@ const sub=v=>[v.x,v.p].filter(Boolean).join(' · ');
 const entries=i=>RL.map((r,j)=>({r,j,v:S.cells[i+'|'+j]})).filter(e=>filled(e.v)).sort((a,b)=>(a.v.o||'99').localeCompare(b.v.o||'99')||a.j-b.j);
 const chip=c=>c?`<span class="chip" style="background:${COL[(c-1)%14]}">Com. ${esc(c)}</span>`:'';
 
-function touch(){S.ts=Date.now();S.sample=false;try{localStorage.setItem('turniSale',JSON.stringify(S))}catch(e){}dirty=true;status()}
+function touch(){S.ts=Date.now();S.sample=false;for(const w in S.weeks)if(w!=S.week&&!nCells(S.weeks[w]))delete S.weeks[w];try{localStorage.setItem('turniSale',JSON.stringify(S))}catch(e){}dirty=true;status()}
 function status(){const b=$('saveBtn');b.disabled=!dirty||!art;$('st').className=dirty?'dirty':'';
  $('st').textContent=dirty?(art?'Modifiche da salvare':'Salvato solo su questo dispositivo'):'Tutto salvato';}
 
-function head(){const a=pd(S.week),b=dOf(8);$('week').value=S.week;$('range').innerHTML=`<b>${ff(a)} – ${ffy(b)}</b>`}
+function head(){const a=pd(S.week),b=dOf(8);$('week').value=S.week;$('range').innerHTML=`<b>${ff(a)} – ${ffy(b)}</b>`;
+ const ws=Object.keys(S.weeks).filter(w=>w==S.week||nCells(S.weeks[w])).sort().reverse();
+ $('wList').innerHTML=ws.map(w=>{const d=pd(w),e=pd(w);e.setDate(e.getDate()+6);const n=nCells(S.weeks[w]);return `<option value="${w}" ${w==S.week?'selected':''}>${ff(d)} – ${ffy(e)} · ${n?n+(n==1?' turno':' turni'):'vuota'}</option>`}).join('')}
 function renderDays(){$('days').innerHTML=DAYS.map((d,i)=>{const n=entries(i).length;return `<button aria-pressed="${i==cur}" data-d="${i}">${d[0]}${n?`<span class="n">${n}</span>`:''}<small>${ff(dOf(i))}${d[2]?' · '+d[2]:''}</small></button>`}).join('')}
 function renderRooms(){let j=0;
  $('rooms').innerHTML=ROOMS.map(g=>`<div class="grp">${g.map(r=>{const k=cur+'|'+j,v=S.cells[k]||{};const h=`<div class="row${filled(v)?' on':''}" data-k="${k}">
@@ -237,14 +249,20 @@ $('rooms').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return
  const v=S.cells[k]||(S.cells[k]={});v[f]=e.target.value.trim();
  if(f=='x'&&v.x&&!S.xv.includes(v.x)){S.xv.push(v.x);$('xlist').innerHTML=S.xv.map(p=>`<option value="${esc(p)}">`).join('')}
  if(f=='p'&&v.p&&!S.parishes.includes(v.p)){S.parishes.push(v.p);$('plist').innerHTML=S.parishes.map(p=>`<option value="${esc(p)}">`).join('')}
- if(!filled(v))delete S.cells[k];row.classList.toggle('on',!!filled(v));touch();renderDays()});
-$('rooms').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;delete S.cells[b.closest('.row').dataset.k];touch();renderIns()});
-$('week').onchange=e=>{if(!e.target.value)return;const d=pd(e.target.value);d.setDate(d.getDate()-((d.getDay()+6)%7));
- S.week=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');touch();head();show(tab)};
-$('copyPrev').onclick=()=>{if(!cur)return;RL.forEach((_,j)=>{const v=S.cells[(cur-1)+'|'+j];if(v)S.cells[cur+'|'+j]={...v};else delete S.cells[cur+'|'+j]});touch();renderIns()};
-$('clearDay').onclick=()=>{RL.forEach((_,j)=>delete S.cells[cur+'|'+j]);touch();renderIns()};
+ if(!filled(v))delete S.cells[k];row.classList.toggle('on',!!filled(v));touch();renderDays();head()});
+$('rooms').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;delete S.cells[b.closest('.row').dataset.k];touch();head();renderIns()});
+$('week').onchange=e=>{if(!e.target.value)return;const d=pd(e.target.value);d.setDate(d.getDate()-((d.getDay()+6)%7));goWeek(iso(d));touch()};
+$('wPrev').onclick=()=>{goWeek(shiftW(S.week,-1));touch()};
+$('wNext').onclick=()=>{goWeek(shiftW(S.week,1));touch()};
+$('wList').onchange=e=>{goWeek(e.target.value);touch()};
+$('copyPrev').onclick=()=>{if(!cur)return;RL.forEach((_,j)=>{const v=S.cells[(cur-1)+'|'+j];if(v)S.cells[cur+'|'+j]={...v};else delete S.cells[cur+'|'+j]});touch();head();renderIns()};
+let armW=0;$('copyWeek').onclick=e=>{const src=S.weeks[shiftW(S.week,-1)];const m=$('sample');
+ if(!nCells(src)){m.textContent='La settimana precedente è vuota: non c’è niente da copiare.';return}
+ if(nCells(S.cells)&&Date.now()-armW>4000){armW=Date.now();e.target.textContent='Sostituisco i turni di questa settimana? Tocca di nuovo';setTimeout(()=>e.target.textContent='Copia settimana precedente',4000);return}
+ armW=0;e.target.textContent='Copia settimana precedente';S.cells=S.weeks[S.week]=JSON.parse(JSON.stringify(src));touch();head();renderIns();m.textContent='Copiati i turni della settimana precedente: modifica quello che cambia.'};
+$('clearDay').onclick=()=>{RL.forEach((_,j)=>delete S.cells[cur+'|'+j]);touch();head();renderIns()};
 let armed=0;$('clearWeek').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>e.target.textContent='Svuota settimana',4000);return}
- S.cells={};armed=0;e.target.textContent='Svuota settimana';touch();renderIns()};
+ S.cells=S.weeks[S.week]={};armed=0;e.target.textContent='Svuota settimana';touch();head();renderIns()};
 $('pform').onsubmit=e=>{e.preventDefault();const v=$('pn').value.trim();if(v&&!S.parishes.includes(v))S.parishes.push(v);$('pn').value='';touch();renderCon()};
 $('xl').onchange=e=>{S.xl=e.target.value.trim()||'Colonna';touch();renderCon()};
 $('xform').onsubmit=e=>{e.preventDefault();const v=$('xn').value.trim();if(v&&!S.xv.includes(v))S.xv.push(v);$('xn').value='';touch();renderCon()};
