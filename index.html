@@ -20,6 +20,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f9,#0c1719);--card:light-dark(#fff,#132326);--ink:light-dark(#132327,#e7f0f1);--mute:light-dark(#5b6d71,#93a8ac);--line:light-dark(#dde5e7,#24393d);--main:#0f4c5c;--main2:light-dark(#e3f0f3,#17343b);--acc:#e4572e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
@@ -39,10 +40,11 @@ button{cursor:pointer}
 .wk .nav{background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;color:#fff;min-width:44px;min-height:44px;font-size:24px;line-height:1}
 .wk2{margin:-6px 0 14px;color:#cfe5ea;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sy{background:none;border:0;color:#cfe5ea;font-size:14px;min-height:40px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
-.lform{display:grid;gap:8px;margin:12px 0 30px}.lform input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;color:var(--ink)}
+.lform{display:grid;gap:8px;margin:14px 0 6px}
+#syn .tools{margin:14px 0 30px}.lform input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;color:var(--ink)}
 .wk2 select{margin-left:6px;background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;padding:6px 8px;color:#fff;min-height:40px;font-size:15px;color-scheme:dark;max-width:100%}
 .tabs{display:flex;gap:4px}
-.tabs button{flex:1;background:none;border:0;color:#cfe5ea;padding:12px 8px;border-radius:12px 12px 0 0;font-weight:600;min-height:46px}
+.tabs button{flex:1;background:none;border:0;color:#cfe5ea;padding:12px 4px;border-radius:12px 12px 0 0;font-weight:600;min-height:46px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .save{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;font-size:14px;color:var(--mute)}
@@ -60,6 +62,7 @@ button{cursor:pointer}
     <button role="tab" data-t="ins" aria-selected="true">Inserisci</button>
     <button role="tab" data-t="rep" aria-selected="false">Report</button>
     <button role="tab" data-t="con" aria-selected="false">Elenchi</button>
+    <button role="tab" data-t="syn" aria-selected="false">Accesso</button>
   </div>
 </div></header>
 <div class="bar"><div class="wrap save"><span id="st">Tutto salvato</span><button class="btn" id="saveBtn" disabled>Salva</button></div></div>
@@ -160,15 +163,17 @@ pre.txt{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
   <p class="hint">Compaiono come suggerimenti quando inserisci i turni.</p>
   <form class="pform" id="pform"><input id="pn" placeholder="Nome della parrocchia" required><button class="btn">Aggiungi</button></form>
   <div class="ptags" id="ptags"></div>
-  <h2 style="font-size:22px" id="syncH">Sincronizzazione</h2>
-  <p class="hint" id="syncMsg">Accedi per avere gli stessi turni sul telefono e sul computer.</p>
-  <form class="lform" id="lf"><input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn">Accedi</button></form>
-  <div class="tools" id="lo" hidden><button class="btn ghost" id="logout">Esci</button></div>
   <h2 style="font-size:22px">Colonna personalizzata</h2>
   <p class="hint">Compare prima della comunità. Scegli tu il nome della colonna e i valori da suggerire.</p>
   <label class="lbl">Nome della colonna<input id="xl" maxlength="30"></label>
   <form class="pform" id="xform"><input id="xn" placeholder="Nuovo valore da suggerire" required><button class="btn">Aggiungi</button></form>
   <div class="ptags" id="xtags"></div>
+</section>
+<section id="syn" hidden>
+  <h2 id="syncH" style="font-size:22px;margin-top:20px">Sincronizzazione</h2>
+  <p class="hint" id="syncMsg">Accedi per avere gli stessi turni sul telefono e sul computer.</p>
+  <form class="lform" id="lf"><input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn">Accedi</button></form>
+  <div class="tools" id="lo" hidden><button class="btn ghost" id="logout">Esci</button></div>
 </section>
 </main>
 
@@ -247,7 +252,7 @@ function renderCon(){ $('xl').value=S.xl;$('xtags').innerHTML=S.xv.map((p,i)=>`<
 
 let tab='ins';
 function show(t){tab=t;document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));
- ['ins','rep','con'].forEach(s=>$(s).hidden=s!=t);({ins:renderIns,rep:renderRep,con:renderCon})[t]()}
+ ['ins','rep','con','syn'].forEach(s=>$(s).hidden=s!=t);({ins:renderIns,rep:renderRep,con:renderCon,syn:()=>{}})[t]()}
 
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)};
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=+b.dataset.d;renderIns()}};
@@ -321,7 +326,7 @@ function syState(){if(!F){syShow('');return}
  if(!user){syShow('☁ Accedi per sincronizzare');$('lf').hidden=false;$('lo').hidden=true;$('syncMsg').textContent='Accedi per avere gli stessi turni sul telefono e sul computer.';return}
  $('lf').hidden=true;$('lo').hidden=false;$('syncMsg').textContent='Collegato come '+user.email+'. I turni si sincronizzano da soli.';
  syShow(navigator.onLine?(ready?'☁ Sincronizzato':'☁ Sincronizzo…'):'☁ Offline: invio appena torna la rete')}
-$('sy').onclick=()=>{show('con');$('syncH').scrollIntoView({block:'start'})};
+$('sy').onclick=()=>show('syn');
 function qSync(){if(!user||!ready)return;clearTimeout(tmr);tmr=setTimeout(pushNow,800)}
 async function pushNow(){if(!user||!ready)return;const{db,fs}=F;const now=Date.now();const jobs=[];
  const ws=new Set([...Object.keys(S.weeks),...Object.keys(synced)]);
@@ -330,7 +335,7 @@ async function pushNow(){if(!user||!ready)return;const{db,fs}=F;const now=Date.n
  const sj=setJ();if(sj!==syncedSet){S.sts=now;syncedSet=sj;jobs.push(fs.setDoc(fs.doc(db,'dati','impostazioni'),{parishes:S.parishes,xl:S.xl,xv:S.xv,ts:now}))}
  if(jobs.length){saveLocal();try{await Promise.all(jobs)}catch(e){syErr(e)}}}
 function syErr(e){syShow('⚠ Sincronizzazione non riuscita');$('syncMsg').textContent='Errore: '+(e&&e.code=='permission-denied'?'permesso negato (controlla le regole in Firebase).':(e&&(e.code||e.message)||'sconosciuto'))}
-function rerender(){if(document.activeElement&&document.activeElement.closest('#rooms,#con')&&tab!='rep'){if(!later){later=true;setTimeout(()=>{later=false;rerender()},1500)}return}head();show(tab)}
+function rerender(){if(document.activeElement&&document.activeElement.closest('#rooms,#con,#syn')&&tab!='rep'){if(!later){later=true;setTimeout(()=>{later=false;rerender()},1500)}return}head();show(tab)}
 function startSync(){const{db,fs}=F;let gotW=false,gotS=false;
  if(S.sample){S.weeks={};S.cells=S.weeks[S.week]={};S.sample=false}
  const done=()=>{if(gotW&&gotS&&!ready){ready=true;syState();pushNow()}};
