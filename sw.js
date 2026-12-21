@@ -1,4 +1,4 @@
-const C='turni-v8',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const C='turni-v9',F=['./','index.html','manifest.json','icon-192.png?v=2','icon-512.png?v=2','apple-touch-icon.png?v=2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
